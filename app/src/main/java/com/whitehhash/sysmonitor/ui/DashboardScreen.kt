@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -25,9 +27,10 @@ import java.util.Date
 fun DashboardScreen(viewModel: DashboardViewModel = hiltViewModel()) {
     val metrics by viewModel.metrics.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val appMemory by viewModel.appMemory.collectAsStateWithLifecycle()
 
     Column(
-        Modifier.fillMaxSize().padding(20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("SysMonitor", style = MaterialTheme.typography.headlineLarge)
@@ -42,6 +45,31 @@ fun DashboardScreen(viewModel: DashboardViewModel = hiltViewModel()) {
             "${metrics.totalRamMb - metrics.availableRamMb} MB usados de ${metrics.totalRamMb} MB",
             metrics.usedRamPercent / 100f
         )
+        Card {
+            Column(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Aplicaciones que más RAM consumen", style = MaterialTheme.typography.titleMedium)
+                Text("Procesos detectados · actualización cada 5 segundos", style = MaterialTheme.typography.bodySmall)
+                if (appMemory.isEmpty()) {
+                    Text(
+                        "Android no está proporcionando memoria de otros procesos. En Android 10 o posterior, el sistema limita esta información por privacidad.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                } else {
+                    appMemory.forEach { app ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(app.appName, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                Text("${app.memoryMb} MB", style = MaterialTheme.typography.labelLarge)
+                            }
+                            Text(app.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
         MetricCard(
             "Batería",
             if (metrics.batteryPercent >= 0) "${metrics.batteryPercent}%" else "No disponible",
@@ -80,7 +108,7 @@ fun DashboardScreen(viewModel: DashboardViewModel = hiltViewModel()) {
             }
         }
         Text(
-            "Actualización en vivo cada segundo. La RAM corresponde al dispositivo completo.",
+            "Actualización general en vivo cada segundo. La lectura por aplicación depende de los permisos que Android permita.",
             style = MaterialTheme.typography.bodySmall
         )
     }
