@@ -1,15 +1,19 @@
 # SysMonitor
 
-Real-time Android system monitor built with Kotlin and Jetpack Compose.
+Android real-time system monitor built with Kotlin, Jetpack Compose, Material 3, MVVM, Hilt, and Room dependencies.
 
-## Planned features
+## Implemented
+- CPU utilization from `/proc/stat` when the device permits access.
+- Device-wide RAM usage via `ActivityManager.MemoryInfo`.
+- Battery percentage and device uptime.
+- Compose dashboard refreshing once per second.
+- GitHub Actions workflow for a debug build.
 
-- Live CPU, memory, battery, and uptime metrics.
-- Jetpack Compose dashboard with lightweight charts.
-- Local metric history with Room.
-- MVVM architecture and Hilt dependency injection.
-- Automated Android build workflow with GitHub Actions.
+## Build
+Use Android Studio with JDK 17 and Android SDK 35. Run `gradle assembleDebug` or open the project in Android Studio.
+
+## Notes
+CPU readings may be unavailable on devices that restrict `/proc/stat`. RAM describes the whole device, not this app's private memory. Room dependencies are present, but persistent metric history is not implemented yet.
 
 ## Status
-
-Repository setup is in progress. The application implementation and build verification will be added next.
+Initial application implementation. Compilation must be confirmed by a successful CI run.
