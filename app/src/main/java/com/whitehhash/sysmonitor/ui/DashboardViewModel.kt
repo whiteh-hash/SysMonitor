@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.whitehhash.sysmonitor.data.MetricSnapshot
 import com.whitehhash.sysmonitor.data.MetricSnapshotDao
+import com.whitehhash.sysmonitor.monitor.AppMemoryInfo
 import com.whitehhash.sysmonitor.monitor.MetricsRepository
 import com.whitehhash.sysmonitor.monitor.SystemMetrics
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -27,17 +28,26 @@ class DashboardViewModel @Inject constructor(
     private val _metrics = MutableStateFlow(SystemMetrics())
     val metrics: StateFlow<SystemMetrics> = _metrics.asStateFlow()
 
+    private val _appMemory = MutableStateFlow<List<AppMemoryInfo>>(emptyList())
+    val appMemory: StateFlow<List<AppMemoryInfo>> = _appMemory.asStateFlow()
+
     val history: StateFlow<List<MetricSnapshot>> = historyDao.observeRecent()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         viewModelScope.launch {
             var lastSavedAt = 0L
+            var lastAppScanAt = 0L
             while (isActive) {
-                val current = repository.readMetrics()
+                val current = withContext(Dispatchers.IO) { repository.readMetrics() }
                 _metrics.value = current
 
                 val now = System.currentTimeMillis()
+                if (now - lastAppScanAt >= 5_000L) {
+                    _appMemory.value = withContext(Dispatchers.IO) { repository.readTopAppMemory() }
+                    lastAppScanAt = now
+                }
+
                 if (now - lastSavedAt >= 15_000L) {
                     withContext(Dispatchers.IO) {
                         historyDao.insert(
